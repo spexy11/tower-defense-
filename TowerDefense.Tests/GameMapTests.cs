@@ -16,7 +16,7 @@ public class GameMapTests
             new Position(5, 3)
         ];
 
-        return new GameMap(6, 4, chemin);
+        return new GameMap(6, 4, chemin, "map_test");
     }
 
     [Fact]

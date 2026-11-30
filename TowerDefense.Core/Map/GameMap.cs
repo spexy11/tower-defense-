@@ -7,12 +7,13 @@ public class GameMap
     public int Largeur { get; }
     public int Hauteur { get; }
     public IReadOnlyList<Position> Waypoints { get; }
+    public string Nom { get; }
 
 
     public Position Spawn => Waypoints[0];
     public Position Base => Waypoints[Waypoints.Count - 1];
 
-    public GameMap(int largeur, int hauteur, IReadOnlyList<Position> waypoints)
+    public GameMap(int largeur, int hauteur, IReadOnlyList<Position> waypoints, string name)
     {
         if (largeur <= 0 || hauteur <= 0)
             throw new ArgumentOutOfRangeException(nameof(largeur),
@@ -27,6 +28,7 @@ public class GameMap
         Largeur = largeur;
         Hauteur = hauteur;
         _cases = new Case[largeur, hauteur];
+        Nom = name;
 
 
         Waypoints = waypoints.ToList().AsReadOnly();
