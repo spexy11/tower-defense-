@@ -21,4 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TowerDefense.Core\TowerDefense.Core.csproj" />
   </ItemGroup>
+    <ItemGroup>
+    <None Update="Data\maps.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

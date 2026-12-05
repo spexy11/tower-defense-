@@ -1,6 +1,9 @@
 using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.Mvvm.Input;
 using TowerDefense.App.Messages;
+using System;
+using System.IO;
+using TowerDefense.Core.Map;
 
 namespace TowerDefense.App.ViewModels;
 
@@ -8,6 +11,10 @@ namespace TowerDefense.App.ViewModels;
 public partial class MenuViewModel : ViewModelBase
 {
     private readonly IMessenger _messenger;
+
+        // Chemin du fichier des cartes, à côté de l'exécutable (copié grâce au .csproj).
+    private static readonly string MapsFile =
+        Path.Combine(AppContext.BaseDirectory, "Data", "maps.json");
 
     public string Title => "Tower Defense";
 
@@ -19,6 +26,7 @@ public partial class MenuViewModel : ViewModelBase
     [RelayCommand]
     private void StartGame()
     {
-        _messenger.Send(new NavigationMessage(new GameViewModel(_messenger)));
+        GameMap map = MapLoader.LoadAllFromFile(MapsFile)[0];
+        _messenger.Send(new NavigationMessage(new GameViewModel(_messenger, map)));
     }
 }

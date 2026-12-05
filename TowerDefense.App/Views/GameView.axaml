@@ -8,7 +8,7 @@
     <!-- Barre du haut : deviendra le HUD (or, PV, vague) -->
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,10">
       <Button Content="Menu" Command="{Binding BackToMenuCommand}"/>
-      <TextBlock Text="Partie" FontSize="24" VerticalAlignment="Center"/>
+      <TextBlock Text="{Binding MapName}" FontSize="24" VerticalAlignment="Center"/>
     </StackPanel>
 
     <!-- Zone de la carte : remplie à l'étape 3 -->
