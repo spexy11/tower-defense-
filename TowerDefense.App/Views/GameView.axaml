@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TowerDefense.App.ViewModels"
+             x:Class="TowerDefense.App.Views.GameView"
+             x:DataType="vm:GameViewModel">
+
+  <DockPanel Margin="10">
+    <!-- Barre du haut : deviendra le HUD (or, PV, vague) -->
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,10">
+      <Button Content="Menu" Command="{Binding BackToMenuCommand}"/>
+      <TextBlock Text="Partie" FontSize="24" VerticalAlignment="Center"/>
+    </StackPanel>
+
+    <!-- Zone de la carte : remplie à l'étape 3 -->
+    <Border Background="#1E1E1E" CornerRadius="4"/>
+  </DockPanel>
+</UserControl>
