@@ -3,46 +3,201 @@
              xmlns:vm="using:TowerDefense.App.ViewModels"
              x:Class="TowerDefense.App.Views.GameView"
              x:DataType="vm:GameViewModel">
-             
+
   <UserControl.Styles>
-    <!-- Case constructible (herbe) -->
+    <!-- Case constructible (herbe olive) -->
     <Style Selector="Border.tile">
       <Setter Property="Width" Value="40"/>
       <Setter Property="Height" Value="40"/>
-      <Setter Property="Background" Value="#4E8A3E"/>
-      <Setter Property="BorderBrush" Value="#3B6B2E"/>
+      <Setter Property="Background" Value="#5A6B32"/>
+      <Setter Property="BorderBrush" Value="#46552A"/>
       <Setter Property="BorderThickness" Value="0.5"/>
     </Style>
-    <!-- Case du chemin -->
+    <!-- Case du chemin (terre battue) -->
     <Style Selector="Border.tile.chemin">
-      <Setter Property="Background" Value="#C2A36B"/>
-      <Setter Property="BorderBrush" Value="#A88B55"/>
+      <Setter Property="Background" Value="#9C8159"/>
+      <Setter Property="BorderBrush" Value="#866C48"/>
+    </Style>
+    <!-- Point d'apparition : porte de pierre -->
+    <Style Selector="Border.tile.spawn">
+      <Setter Property="Background" Value="#3B3631"/>
+    </Style>
+    <!-- Base : etendard bordeaux -->
+    <Style Selector="Border.tile.base">
+      <Setter Property="Background" Value="#7A1E1E"/>
+    </Style>
+    <!-- selection, en dernier -->
+    <Style Selector="Border.tile.selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource CoinBrush}"/>
+      <Setter Property="BorderThickness" Value="3"/>
+    </Style>
+    <!-- icones spawn / base -->
+    <Style Selector="TextBlock.tileIcon">
+      <Setter Property="FontSize" Value="22"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Foreground" Value="{DynamicResource BrassBrush}"/>
+    </Style>
+    <!-- bouton invisible autour d'une case -->
+    <Style Selector="Button.tileButton">
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="0"/>
+    </Style>
+    <!-- HUD -->
+    <Style Selector="TextBlock.hud">
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <!-- titres panneau droite -->
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Margin" Value="0,8,0,0"/>
     </Style>
   </UserControl.Styles>
 
   <DockPanel Margin="10">
-    <!-- Barre du haut : deviendra le HUD (or, PV, vague) -->
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,10">
-      <Button Content="Menu" Command="{Binding BackToMenuCommand}"/>
-      <TextBlock Text="{Binding MapName}" FontSize="24" VerticalAlignment="Center"/>
-    </StackPanel>
 
-   
-        <!-- Zone de la carte -->
-    <Border Background="#1E1E1E" CornerRadius="4" Padding="10">
+    <!-- ===== HUD ===== -->
+    <Border DockPanel.Dock="Top" Classes="panel" Padding="8" Margin="0,0,0,10">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12">
+          <Button Content="Menu" Command="{Binding BackToMenuCommand}"/>
+          <TextBlock Classes="hud" Text="{Binding MapName}" FontWeight="Bold"/>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+          <Button Content="{Binding PauseButtonText}" Command="{Binding TogglePauseCommand}"/>
+          <Button Content="{Binding SpeedButtonText}" Command="{Binding ToggleSpeedCommand}"/>
+          <Button Content="Lancer la vague" Command="{Binding StartWaveCommand}"/>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center">
+          <TextBlock Classes="hud" Text="{Binding Gold, StringFormat='Or : {0}'}" Foreground="{DynamicResource CoinBrush}"/>
+          <TextBlock Classes="hud" Text="{Binding BaseHealth, StringFormat='♜ PV : {0}'}" Foreground="{DynamicResource BloodBrush}"/>
+          <TextBlock Classes="hud" Text="{Binding WaveNumber, StringFormat='⚔ Vague : {0}'}"/>
+          <TextBlock Classes="hud muted" Text="{Binding TimeText}"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- ===== panneau droite ===== -->
+    <Border DockPanel.Dock="Right" Classes="panel" Width="240" Margin="10,0,0,0">
+      <ScrollViewer>
+        <StackPanel Spacing="6">
+
+          <!-- case -->
+          <TextBlock Classes="section" Text="Case sélectionnée" Margin="0"/>
+          <TextBlock Text="Clique sur une case de la carte."
+                     TextWrapping="Wrap"
+                     IsVisible="{Binding SelectedTile, Converter={x:Static ObjectConverters.IsNull}}"/>
+          <StackPanel Spacing="2"
+                      IsVisible="{Binding SelectedTile, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding SelectedTile.Name}"/>
+            <TextBlock Classes="muted" Text="{Binding SelectedTile.Description}" TextWrapping="Wrap"/>
+          </StackPanel>
+
+          <!-- construction, seulement sur case constructible -->
+          <StackPanel Spacing="6" IsVisible="{Binding SelectedTile.IsBuildable, FallbackValue=False}">
+            <TextBlock Classes="section" Text="Construire"/>
+            <ListBox ItemsSource="{Binding TowerChoices}" SelectedItem="{Binding SelectedTowerChoice}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TowerChoiceViewModel">
+                  <StackPanel>
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding CostText}" Foreground="{DynamicResource CoinBrush}"/>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                    </DockPanel>
+                    <TextBlock Classes="muted" Text="{Binding Description}" FontSize="12" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Content="Construire" Command="{Binding BuildCommand}" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"/>
+          </StackPanel>
+
+          <!-- tour selectionnee -->
+          <TextBlock Classes="section" Text="Tour"/>
+          <TextBlock Classes="muted" Text="Aucune tour sur cette case."
+                     IsVisible="{Binding !HasSelectedTower}"/>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button Content="Améliorer" Command="{Binding UpgradeCommand}"/>
+            <Button Content="Revendre" Command="{Binding SellCommand}"/>
+          </StackPanel>
+          <TextBlock Text="Ciblage" Margin="0,4,0,0"/>
+          <ComboBox ItemsSource="{Binding TargetingOptions}"
+                    SelectedItem="{Binding SelectedTargeting}"
+                    IsEnabled="{Binding HasSelectedTower}"
+                    HorizontalAlignment="Stretch"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- ===== carte ===== -->
+    <!-- cadre laiton autour de la carte -->
+    <Border Background="#1A1714" BorderBrush="{DynamicResource BrassBrush}" BorderThickness="3"
+            CornerRadius="2" Padding="8">
       <Viewbox Stretch="Uniform">
-        <ItemsControl ItemsSource="{Binding Tiles}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <UniformGrid Columns="{Binding Columns}" Rows="{Binding Rows}"/>
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:TileViewModel">
-              <Border Classes="tile" Classes.chemin="{Binding IsPath}"/>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <!-- 2 calques superposes : cases puis ennemis -->
+        <Grid>
+          <ItemsControl ItemsSource="{Binding Tiles}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="{Binding Columns}" Rows="{Binding Rows}"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TileViewModel">
+                <Button Classes="tileButton"
+                        Command="{Binding $parent[ItemsControl].((vm:GameViewModel)DataContext).SelectTileCommand}"
+                        CommandParameter="{Binding}">
+                  <Border Classes="tile"
+                          Classes.chemin="{Binding IsPath}"
+                          Classes.spawn="{Binding IsSpawn}"
+                          Classes.base="{Binding IsBase}"
+                          Classes.selected="{Binding IsSelected}">
+                    <Panel>
+                      <TextBlock Classes="tileIcon" Text="⚔" IsVisible="{Binding IsSpawn}"/>
+                      <TextBlock Classes="tileIcon" Text="♜" IsVisible="{Binding IsBase}"/>
+                    </Panel>
+                  </Border>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- ennemis, clics ignores -> passent aux cases -->
+          <ItemsControl ItemsSource="{Binding Enemies}"
+                        Width="{Binding MapPixelWidth}" Height="{Binding MapPixelHeight}"
+                        IsHitTestVisible="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <Canvas/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.Styles>
+              <!-- position pixels de chaque ennemi -->
+              <Style Selector="Canvas > ContentPresenter" x:DataType="vm:EnemyViewModel">
+                <Setter Property="Canvas.Left" Value="{Binding Left}"/>
+                <Setter Property="Canvas.Top" Value="{Binding Top}"/>
+              </Style>
+            </ItemsControl.Styles>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:EnemyViewModel">
+                <Panel Width="24" Height="24">
+                  <!-- envahisseur : tabard bordeaux, contour fer -->
+                  <Ellipse Fill="#5E1A1A" Stroke="#2B2B2B" StrokeThickness="2"/>
+                  <!-- barre de vie -->
+                  <Border Height="4" Margin="0,-8,0,0" VerticalAlignment="Top" Background="#80000000">
+                    <Border Width="{Binding HealthBarWidth}" HorizontalAlignment="Left" Background="LimeGreen"/>
+                  </Border>
+                </Panel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
       </Viewbox>
     </Border>
   </DockPanel>

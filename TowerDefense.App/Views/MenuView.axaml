@@ -3,8 +3,30 @@
              xmlns:vm="using:TowerDefense.App.ViewModels"
              x:Class="TowerDefense.App.Views.MenuView"
              x:DataType="vm:MenuViewModel">
-  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="15">
-    <TextBlock Text="{Binding Title}" FontSize="36" FontWeight="Bold"/>
-        <Button Content="Démarrer" Command="{Binding StartGameCommand}" HorizontalAlignment="Center"/>
-  </StackPanel>
+  <Border Classes="panel" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="30,20">
+    <StackPanel Spacing="15" Width="320">
+      <TextBlock Classes="title" Text="{Binding Title}"/>
+      <TextBlock Classes="muted" Text="⚔  Défendez le royaume  ⚔" FontStyle="Italic" HorizontalAlignment="Center"/>
+
+      <!-- choix carte -->
+      <TextBlock Text="Choisis une carte" FontSize="16" Margin="0,10,0,0"/>
+      <ListBox ItemsSource="{Binding Maps}" SelectedItem="{Binding SelectedMap}" MaxHeight="260">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:MapChoiceViewModel">
+            <StackPanel>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+              <TextBlock Classes="muted" Text="{Binding Size}" FontSize="12"/>
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <!-- erreur chargement json -->
+      <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource BloodBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding HasError}"/>
+
+      <Button Content="Démarrer" Command="{Binding StartGameCommand}" HorizontalAlignment="Center"
+              FontSize="16" Padding="24,8"/>
+    </StackPanel>
+  </Border>
 </UserControl>
