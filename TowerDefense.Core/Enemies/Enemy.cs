@@ -1,3 +1,5 @@
+using TowerDefense.Core.Enemies.Movement;
+
 namespace TowerDefense.Core.Enemies;
 
 public class Enemy
@@ -6,22 +8,23 @@ public class Enemy
     public int MaxHp { get; }
     public double Speed { get; }
     public int Hp { get; private set; }
-    private readonly IReadOnlyList<Position> _waypoints;
-    private int _nextWaypoint;
+
+    // La façon de bouger est déléguée à une stratégie (chemin, vol...).
+    private readonly IMovementStrategy _movement;
+
     public Position Position { get; private set; }
-    public bool HasReachedBase => _nextWaypoint >= _waypoints.Count;
+    public bool HasReachedBase => _movement.HasArrived;
     public bool IsDead => Hp <= 0;
 
-    public Enemy(string name, int maxhp, double speed, IReadOnlyList<Position> waypoints)
+    public Enemy(string name, int maxhp, double speed, Position spawn, IMovementStrategy movement)
     {
         Name = name;
         Hp = maxhp;
         MaxHp = maxhp;
         Speed = speed;
 
-        _waypoints = waypoints;
-        Position = waypoints[0];
-        _nextWaypoint = 1;
+        Position = spawn;
+        _movement = movement;
     }
 
     public void TakeDamage(int damage)
@@ -32,30 +35,9 @@ public class Enemy
 
         Hp = Math.Max(0, Hp - damage);
     }
+
     public void Update(double dt)
     {
-        double pasRestant = Speed * dt;
-
-        while (pasRestant > 0 && !HasReachedBase)
-        {
-            Position cible = _waypoints[_nextWaypoint];
-            double distance = Position.DistanceTo(cible);
-
-            if (distance <= pasRestant)
-            {
-                Position = cible;
-                pasRestant -= distance;
-                _nextWaypoint++;
-            }
-            else
-            {
-
-                double fraction = pasRestant / distance;
-                double x = Position.X + (cible.X - Position.X) * fraction;
-                double y = Position.Y + (cible.Y - Position.Y) * fraction;
-                Position = new Position(x, y);
-                pasRestant = 0;
-            }
-        }
+        Position = _movement.Move(Position, Speed * dt);
     }
 }

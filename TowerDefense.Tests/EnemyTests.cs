@@ -1,5 +1,6 @@
 using TowerDefense.Core;
 using TowerDefense.Core.Enemies;
+using TowerDefense.Core.Enemies.Movement;
 
 namespace TowerDefense.Tests;
 
@@ -14,7 +15,7 @@ public class EnemyTests
             new Position(4, 3)
         ];
 
-        return new Enemy("gobelin", 10, vitesse, chemin);
+        return new Enemy("gobelin", 10, vitesse, chemin[0], new PathMovement(chemin));
     }
 
     [Fact]
@@ -56,6 +57,32 @@ public class EnemyTests
 
         Assert.Equal(new Position(4, 3), enemy.Position);
         Assert.True(enemy.HasReachedBase);
+    }
+
+    [Fact]
+    public void Volant_CoupeEnDiagonale()
+    {
+        // Le chemin ferait 4 + 3 = 7 cases ; la ligne droite (0,0) -> (4,3) n'en fait que 5.
+        Enemy dragon = new Enemy("dragon", 10, 2, new Position(0, 0), new FlyingMovement(new Position(4, 3)));
+
+        dragon.Update(1.25); // 2,5 cases = la moitié de la diagonale
+
+        Assert.Equal(new Position(2, 1.5), dragon.Position);
+        Assert.False(dragon.HasReachedBase);
+    }
+
+    [Fact]
+    public void Volant_ArriveAvantLeMarcheur()
+    {
+        Enemy dragon = new Enemy("dragon", 10, 2, new Position(0, 0), new FlyingMovement(new Position(4, 3)));
+        Enemy gobelin = CreerEnemyDeTest(2);
+
+        dragon.Update(2.5);  // 5 cases : assez pour la diagonale
+        gobelin.Update(2.5); // 5 cases : pas assez pour les 7 du chemin
+
+        Assert.True(dragon.HasReachedBase);
+        Assert.Equal(new Position(4, 3), dragon.Position);
+        Assert.False(gobelin.HasReachedBase);
     }
 
     [Fact]
