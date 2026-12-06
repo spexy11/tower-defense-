@@ -1,0 +1,5 @@
+[
+  { "name": "gobelin", "maxHp": 20, "speed": 3,   "resistance": 0,   "reward": 5,  "baseDamage": 1, "movement": "path" },
+  { "name": "golem",   "maxHp": 80, "speed": 1,   "resistance": 0.5, "reward": 15, "baseDamage": 3, "movement": "path" },
+  { "name": "dragon",  "maxHp": 40, "speed": 2,   "resistance": 0.2, "reward": 20, "baseDamage": 2, "movement": "flying" }
+]
