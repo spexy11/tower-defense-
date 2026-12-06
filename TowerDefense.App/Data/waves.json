@@ -1,0 +1,10 @@
+[
+  { "groups": [ { "enemy": "gobelin", "count": 5, "interval": 1.0 } ] },
+  { "groups": [ { "enemy": "gobelin", "count": 8, "interval": 0.8 },
+                { "enemy": "golem",   "count": 2, "interval": 2.0 } ] },
+  { "groups": [ { "enemy": "golem",   "count": 4, "interval": 1.5 },
+                { "enemy": "dragon",  "count": 3, "interval": 2.0 } ] },
+  { "groups": [ { "enemy": "gobelin", "count": 12, "interval": 0.5 },
+                { "enemy": "dragon",  "count": 5,  "interval": 1.5 },
+                { "enemy": "golem",   "count": 5,  "interval": 1.2 } ] }
+]
