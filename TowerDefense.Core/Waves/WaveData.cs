@@ -1,6 +1,6 @@
 namespace TowerDefense.Core.Waves;
 
-// Un groupe d'ennemis identiques dans une vague, tel qu'écrit dans waves.json.
+
 public class GroupData
 {
     public string Enemy { get; set; } = "";
