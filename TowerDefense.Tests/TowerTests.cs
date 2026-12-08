@@ -118,4 +118,44 @@ public class TowerTests
         Assert.Throws<ArgumentOutOfRangeException>(() => enemy.ApplySlow(0, 2));
         Assert.Throws<ArgumentOutOfRangeException>(() => enemy.ApplySlow(1.5, 2));
     }
+
+    [Fact]
+    public void NouvelleTour_Niveau1_EtValeursDArgent()
+    {
+        var archer = new ArcherTower(new PremierAPortee(), new Position(0, 0));
+
+        Assert.Equal(1, archer.Level);
+        Assert.Equal(50, archer.Cost);
+        Assert.Equal(50, archer.TotalSpent);
+        Assert.Equal(37, archer.UpgradeCost);
+        Assert.Equal(35, archer.SellValue);
+        Assert.True(archer.CanUpgrade);
+    }
+
+    [Fact]
+    public void Upgrade_AmelioreLaTourEtCompteLArgentDepense()
+    {
+        var archer = new ArcherTower(new PremierAPortee(), new Position(0, 0));
+
+        archer.Upgrade();
+
+        Assert.Equal(2, archer.Level);
+        Assert.Equal(15, archer.Damage);
+        Assert.Equal(3.5, archer.Range);
+        Assert.Equal(87, archer.TotalSpent);
+        Assert.Equal(60, archer.SellValue);
+    }
+
+    [Fact]
+    public void Upgrade_AuNiveauMax_Refuse()
+    {
+        var archer = new ArcherTower(new PremierAPortee(), new Position(0, 0));
+        archer.Upgrade();
+        archer.Upgrade();
+
+        Assert.Equal(3, archer.Level);
+        Assert.Equal(20, archer.Damage);
+        Assert.False(archer.CanUpgrade);
+        Assert.Throws<InvalidOperationException>(() => archer.Upgrade());
+    }
 }
