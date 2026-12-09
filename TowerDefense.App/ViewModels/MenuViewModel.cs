@@ -77,4 +77,10 @@ public partial class MenuViewModel : ViewModelBase
     }
 
     private bool CanStartGame() => SelectedMap != null && _enemyFactory != null;
+
+    [RelayCommand]
+    private void ShowHighScores()
+    {
+        _messenger.Send(new NavigationMessage(new HighScoresViewModel(_messenger, _scoreRepository)));
+    }
 }
