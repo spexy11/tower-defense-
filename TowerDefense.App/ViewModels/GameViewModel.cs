@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -36,6 +37,7 @@ public partial class GameViewModel : ViewModelBase
     public ObservableCollection<EnemyViewModel> Enemies { get; } = new();
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BuildCommand))]
     private TileViewModel? _selectedTile;
 
     [ObservableProperty]
@@ -71,14 +73,10 @@ public partial class GameViewModel : ViewModelBase
 
     public string SpeedButtonText => Speed == 1 ? "Vitesse x2" : "Vitesse x1";
 
-    public IReadOnlyList<TowerChoiceViewModel> TowerChoices { get; } =
-    [
-        new TowerChoiceViewModel("Archer", 50, "Tir simple sur une cible"),
-        new TowerChoiceViewModel("Canon", 80, "Dégâts de zone"),
-        new TowerChoiceViewModel("Givre", 60, "Ralentit les ennemis")
-    ];
+    public IReadOnlyList<TowerChoiceViewModel> TowerChoices { get; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BuildCommand))]
     private TowerChoiceViewModel? _selectedTowerChoice;
 
     public IReadOnlyList<string> TargetingOptions { get; } = ["Plus proche", "Plus faible", "Plus avancé"];
@@ -94,6 +92,9 @@ public partial class GameViewModel : ViewModelBase
         _session = session;
         _map = session.Map;
         Tiles = CreateTiles(_map);
+        TowerChoices = _session.Towers.Types
+            .Select(info => new TowerChoiceViewModel(info))
+            .ToList();
         SelectedTowerChoice = TowerChoices[0];
 
         _loop.Tick += OnTick;
@@ -170,6 +171,7 @@ public partial class GameViewModel : ViewModelBase
         Score = _session.Score;
 
         StartWaveCommand.NotifyCanExecuteChanged();
+        BuildCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand]
@@ -178,8 +180,21 @@ public partial class GameViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleSpeed() => Speed = Speed == 1 ? 2 : 1;
 
-    [RelayCommand(CanExecute = nameof(IsCoreReady))]
-    private void Build() { }
+    [RelayCommand(CanExecute = nameof(CanBuild))]
+    private void Build()
+    {
+        if (SelectedTile == null || SelectedTowerChoice == null)
+            return;
+
+        _session.BuildTower(SelectedTile.X, SelectedTile.Y, SelectedTowerChoice.Name);
+        SelectedTile.TowerName = SelectedTowerChoice.Name;
+        RefreshHud();
+    }
+
+    private bool CanBuild()
+        => SelectedTile != null
+           && SelectedTowerChoice != null
+           && _session.CanBuildTower(SelectedTile.X, SelectedTile.Y, SelectedTowerChoice.Name);
 
     [RelayCommand(CanExecute = nameof(IsCoreReady))]
     private void Upgrade() { }

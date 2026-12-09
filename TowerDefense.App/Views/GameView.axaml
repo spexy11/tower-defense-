@@ -51,6 +51,22 @@
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Margin" Value="0,8,0,0"/>
     </Style>
+    <Style Selector="Border.tower">
+      <Setter Property="Width" Value="28"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BrassBrush}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+    </Style>
+    <Style Selector="Border.tower > TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="{DynamicResource BrassBrush}"/>
+    </Style>
     <Style Selector="Ellipse.enemy">
       <Setter Property="Stroke" Value="#2B2B2B"/>
       <Setter Property="StrokeThickness" Value="2"/>
@@ -100,7 +116,7 @@
             <TextBlock Classes="muted" Text="{Binding SelectedTile.Description}" TextWrapping="Wrap"/>
           </StackPanel>
 
-          <StackPanel Spacing="6" IsVisible="{Binding SelectedTile.IsBuildable, FallbackValue=False}">
+          <StackPanel Spacing="6" IsVisible="{Binding SelectedTile.CanHostTower, FallbackValue=False}">
             <TextBlock Classes="section" Text="Construire"/>
             <ListBox ItemsSource="{Binding TowerChoices}" SelectedItem="{Binding SelectedTowerChoice}">
               <ListBox.ItemTemplate>
@@ -158,6 +174,9 @@
                     <Panel>
                       <TextBlock Classes="tileIcon" Text="⚔" IsVisible="{Binding IsSpawn}"/>
                       <TextBlock Classes="tileIcon" Text="♜" IsVisible="{Binding IsBase}"/>
+                      <Border Classes="tower" IsVisible="{Binding HasTower}">
+                        <TextBlock Text="{Binding TowerInitial}"/>
+                      </Border>
                     </Panel>
                   </Border>
                 </Button>

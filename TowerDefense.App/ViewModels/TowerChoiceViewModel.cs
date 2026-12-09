@@ -1,7 +1,7 @@
+using TowerDefense.Core.Towers;
+
 namespace TowerDefense.App.ViewModels;
 
-// type de tour dans le panneau construction
-// provisoire : viendra des types de tours du Core
 public class TowerChoiceViewModel : ViewModelBase
 {
     public string Name { get; }
@@ -10,10 +10,10 @@ public class TowerChoiceViewModel : ViewModelBase
 
     public string CostText => $"{Cost} or";
 
-    public TowerChoiceViewModel(string name, int cost, string description)
+    public TowerChoiceViewModel(TowerInfo info)
     {
-        Name = name;
-        Cost = cost;
-        Description = description;
+        Name = info.Name;
+        Cost = info.Cost;
+        Description = info.Description;
     }
 }
