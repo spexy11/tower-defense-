@@ -14,9 +14,6 @@ public partial class GameViewModel : ViewModelBase
 {
     public const double TileSize = 40;
 
-    private const int StartingGold = 100;
-    private const int StartingBaseHealth = 20;
-
     private const double MaxDeltaTime = 0.1;
 
     private readonly IMessenger _messenger;
@@ -40,13 +37,19 @@ public partial class GameViewModel : ViewModelBase
     private TileViewModel? _selectedTile;
 
     [ObservableProperty]
-    private int _gold = StartingGold;
+    private int _gold;
 
     [ObservableProperty]
-    private int _baseHealth = StartingBaseHealth;
+    private int _baseHealth;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WaveText))]
     private int _waveNumber;
+
+    public string WaveText => $"{WaveNumber} / {_session.TotalWaves}";
+
+    [ObservableProperty]
+    private int _score;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TimeText))]
@@ -92,6 +95,7 @@ public partial class GameViewModel : ViewModelBase
         SelectedTowerChoice = TowerChoices[0];
 
         _loop.Tick += OnTick;
+        RefreshHud();
     }
 
     public void Start() => _loop.Start();
@@ -105,6 +109,8 @@ public partial class GameViewModel : ViewModelBase
         dt = Math.Min(dt, MaxDeltaTime) * Speed;
         ElapsedTime += dt;
 
+        _session.Update(dt);
+        RefreshHud();
     }
 
     [RelayCommand]
@@ -123,14 +129,30 @@ public partial class GameViewModel : ViewModelBase
         SelectedTile = tile;
     }
 
+    [RelayCommand(CanExecute = nameof(CanStartWave))]
+    private void StartWave()
+    {
+        _session.StartWave();
+        RefreshHud();
+    }
+
+    private bool CanStartWave() => _session.CanStartWave;
+
+    private void RefreshHud()
+    {
+        Gold = _session.Player.Gold;
+        BaseHealth = _session.Player.BaseHealth;
+        WaveNumber = _session.WaveNumber;
+        Score = _session.Score;
+
+        StartWaveCommand.NotifyCanExecuteChanged();
+    }
+
     [RelayCommand]
     private void TogglePause() => IsPaused = !IsPaused;
 
     [RelayCommand]
     private void ToggleSpeed() => Speed = Speed == 1 ? 2 : 1;
-
-    [RelayCommand(CanExecute = nameof(IsCoreReady))]
-    private void StartWave() { }
 
     [RelayCommand(CanExecute = nameof(IsCoreReady))]
     private void Build() { }
