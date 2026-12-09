@@ -1,8 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:TowerDefense.App.ViewModels"
+             xmlns:conv="using:TowerDefense.App.Converters"
              x:Class="TowerDefense.App.Views.GameView"
              x:DataType="vm:GameViewModel">
+
+  <UserControl.Resources>
+    <conv:EnemyColorConverter x:Key="EnemyColor"/>
+  </UserControl.Resources>
 
   <UserControl.Styles>
     <Style Selector="Border.tile">
@@ -45,6 +50,14 @@
       <Setter Property="FontSize" Value="16"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Margin" Value="0,8,0,0"/>
+    </Style>
+    <Style Selector="Ellipse.enemy">
+      <Setter Property="Stroke" Value="#2B2B2B"/>
+      <Setter Property="StrokeThickness" Value="2"/>
+    </Style>
+    <Style Selector="Ellipse.enemy.slowed">
+      <Setter Property="Stroke" Value="#8FD3FF"/>
+      <Setter Property="StrokeThickness" Value="3"/>
     </Style>
   </UserControl.Styles>
 
@@ -161,7 +174,7 @@
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.Styles>
-              <Style Selector="Canvas > ContentPresenter" x:DataType="vm:EnemyViewModel">
+              <Style Selector="ContentPresenter" x:DataType="vm:EnemyViewModel">
                 <Setter Property="Canvas.Left" Value="{Binding Left}"/>
                 <Setter Property="Canvas.Top" Value="{Binding Top}"/>
               </Style>
@@ -169,7 +182,9 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:EnemyViewModel">
                 <Panel Width="24" Height="24">
-                  <Ellipse Fill="#5E1A1A" Stroke="#2B2B2B" StrokeThickness="2"/>
+                  <Ellipse Classes="enemy"
+                           Classes.slowed="{Binding IsSlowed}"
+                           Fill="{Binding TypeName, Converter={StaticResource EnemyColor}}"/>
                   <Border Height="4" Margin="0,-8,0,0" VerticalAlignment="Top" Background="#80000000">
                     <Border Width="{Binding HealthBarWidth}" HorizontalAlignment="Left" Background="LimeGreen"/>
                   </Border>

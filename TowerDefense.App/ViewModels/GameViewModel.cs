@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using TowerDefense.App.Messages;
+using TowerDefense.Core.Enemies;
 using TowerDefense.Core.Game;
 using TowerDefense.Core.Map;
 
@@ -20,6 +21,7 @@ public partial class GameViewModel : ViewModelBase
     private readonly GameSession _session;
     private readonly GameMap _map;
     private readonly GameLoop _loop = new();
+    private readonly Dictionary<Enemy, EnemyViewModel> _enemyViews = new();
 
     public string MapName => _map.Nom;
 
@@ -95,6 +97,8 @@ public partial class GameViewModel : ViewModelBase
         SelectedTowerChoice = TowerChoices[0];
 
         _loop.Tick += OnTick;
+        _session.EnemySpawned += OnEnemySpawned;
+        _session.EnemyRemoved += OnEnemyRemoved;
         RefreshHud();
     }
 
@@ -111,6 +115,26 @@ public partial class GameViewModel : ViewModelBase
 
         _session.Update(dt);
         RefreshHud();
+        RefreshEnemies();
+    }
+
+    private void OnEnemySpawned(Enemy enemy)
+    {
+        var view = new EnemyViewModel(enemy, TileSize);
+        _enemyViews[enemy] = view;
+        Enemies.Add(view);
+    }
+
+    private void OnEnemyRemoved(Enemy enemy)
+    {
+        if (_enemyViews.Remove(enemy, out EnemyViewModel? view))
+            Enemies.Remove(view);
+    }
+
+    private void RefreshEnemies()
+    {
+        foreach (EnemyViewModel enemy in Enemies)
+            enemy.Refresh(TileSize);
     }
 
     [RelayCommand]
