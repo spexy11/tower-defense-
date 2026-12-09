@@ -35,6 +35,8 @@ public partial class TileViewModel : ViewModelBase
 
     public bool CanHostTower => IsBuildable && !HasTower;
 
+    public string TargetingName { get; set; } = "";
+
     public TileViewModel(int x, int y, GameMap map)
     {
         X = x;

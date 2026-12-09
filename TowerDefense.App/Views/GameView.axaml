@@ -67,6 +67,12 @@
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="{DynamicResource BrassBrush}"/>
     </Style>
+    <Style Selector="Ellipse.range">
+      <Setter Property="Fill" Value="#22C9A04A"/>
+      <Setter Property="Stroke" Value="{DynamicResource BrassBrush}"/>
+      <Setter Property="StrokeThickness" Value="1.5"/>
+      <Setter Property="StrokeDashArray" Value="4,3"/>
+    </Style>
     <Style Selector="Ellipse.enemy">
       <Setter Property="Stroke" Value="#2B2B2B"/>
       <Setter Property="StrokeThickness" Value="2"/>
@@ -138,15 +144,18 @@
           <TextBlock Classes="section" Text="Tour"/>
           <TextBlock Classes="muted" Text="Aucune tour sur cette case."
                      IsVisible="{Binding !HasSelectedTower}"/>
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Button Content="Améliorer" Command="{Binding UpgradeCommand}"/>
-            <Button Content="Revendre" Command="{Binding SellCommand}"/>
+          <StackPanel Spacing="6" IsVisible="{Binding HasSelectedTower}">
+            <TextBlock Text="{Binding SelectedTower.Title}" FontWeight="SemiBold"/>
+            <TextBlock Classes="muted" Text="{Binding SelectedTower.Stats}"/>
+            <Button Content="{Binding SelectedTower.UpgradeText}" Command="{Binding UpgradeCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <Button Content="{Binding SelectedTower.SellText}" Command="{Binding SellCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <TextBlock Text="Ciblage" Margin="0,4,0,0"/>
+            <ComboBox ItemsSource="{Binding TargetingNames}"
+                      SelectedItem="{Binding SelectedTargeting}"
+                      HorizontalAlignment="Stretch"/>
           </StackPanel>
-          <TextBlock Text="Ciblage" Margin="0,4,0,0"/>
-          <ComboBox ItemsSource="{Binding TargetingOptions}"
-                    SelectedItem="{Binding SelectedTargeting}"
-                    IsEnabled="{Binding HasSelectedTower}"
-                    HorizontalAlignment="Stretch"/>
         </StackPanel>
       </ScrollViewer>
     </Border>
@@ -183,6 +192,14 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Canvas Width="{Binding MapPixelWidth}" Height="{Binding MapPixelHeight}"
+                  IsHitTestVisible="False" IsVisible="{Binding HasSelectedTower}">
+            <Ellipse Classes="range"
+                     Canvas.Left="{Binding SelectedTower.RangeLeft, FallbackValue=0}"
+                     Canvas.Top="{Binding SelectedTower.RangeTop, FallbackValue=0}"
+                     Width="{Binding SelectedTower.RangeDiameter, FallbackValue=0}"
+                     Height="{Binding SelectedTower.RangeDiameter, FallbackValue=0}"/>
+          </Canvas>
 
           <ItemsControl ItemsSource="{Binding Enemies}"
                         Width="{Binding MapPixelWidth}" Height="{Binding MapPixelHeight}"

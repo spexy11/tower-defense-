@@ -9,6 +9,8 @@ using TowerDefense.App.Messages;
 using TowerDefense.Core.Enemies;
 using TowerDefense.Core.Game;
 using TowerDefense.Core.Map;
+using TowerDefense.Core.Towers;
+using TowerDefense.Core.Towers.Targeting;
 
 namespace TowerDefense.App.ViewModels;
 
@@ -79,12 +81,19 @@ public partial class GameViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(BuildCommand))]
     private TowerChoiceViewModel? _selectedTowerChoice;
 
-    public IReadOnlyList<string> TargetingOptions { get; } = ["Plus proche", "Plus faible", "Plus avancé"];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedTower))]
+    [NotifyCanExecuteChangedFor(nameof(UpgradeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SellCommand))]
+    private TowerViewModel? _selectedTower;
+
+    public bool HasSelectedTower => SelectedTower != null;
+
+    public IReadOnlyList<string> TargetingNames { get; } =
+        TargetingOptions.All.Select(option => option.Name).ToList();
 
     [ObservableProperty]
-    private string _selectedTargeting = "Plus proche";
-
-    public bool HasSelectedTower => false;
+    private string? _selectedTargeting;
 
     public GameViewModel(IMessenger messenger, GameSession session)
     {
@@ -172,6 +181,8 @@ public partial class GameViewModel : ViewModelBase
 
         StartWaveCommand.NotifyCanExecuteChanged();
         BuildCommand.NotifyCanExecuteChanged();
+        UpgradeCommand.NotifyCanExecuteChanged();
+        SellCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand]
@@ -188,6 +199,8 @@ public partial class GameViewModel : ViewModelBase
 
         _session.BuildTower(SelectedTile.X, SelectedTile.Y, SelectedTowerChoice.Name);
         SelectedTile.TowerName = SelectedTowerChoice.Name;
+        SelectedTile.TargetingName = TargetingOptions.Default.Name;
+        UpdateSelectedTower();
         RefreshHud();
     }
 
@@ -196,13 +209,62 @@ public partial class GameViewModel : ViewModelBase
            && SelectedTowerChoice != null
            && _session.CanBuildTower(SelectedTile.X, SelectedTile.Y, SelectedTowerChoice.Name);
 
-    [RelayCommand(CanExecute = nameof(IsCoreReady))]
-    private void Upgrade() { }
+    [RelayCommand(CanExecute = nameof(CanUpgrade))]
+    private void Upgrade()
+    {
+        if (SelectedTower == null)
+            return;
 
-    [RelayCommand(CanExecute = nameof(IsCoreReady))]
-    private void Sell() { }
+        _session.UpgradeTower(SelectedTower.Model);
+        SelectedTower.Refresh(TileSize);
+        RefreshHud();
+    }
 
-    private bool IsCoreReady() => false;
+    private bool CanUpgrade() => SelectedTower != null && _session.CanUpgradeTower(SelectedTower.Model);
+
+    [RelayCommand(CanExecute = nameof(CanSell))]
+    private void Sell()
+    {
+        if (SelectedTower == null || SelectedTile == null)
+            return;
+
+        _session.SellTower(SelectedTower.Model);
+        SelectedTile.TowerName = null;
+        UpdateSelectedTower();
+        RefreshHud();
+    }
+
+    private bool CanSell() => SelectedTower != null && !_session.IsGameOver;
+
+    partial void OnSelectedTileChanged(TileViewModel? value) => UpdateSelectedTower();
+
+    private void UpdateSelectedTower()
+    {
+        TileViewModel? tile = SelectedTile;
+        Tower? tower = tile?.TowerName == null ? null : _session.GetTowerAt(tile.X, tile.Y);
+
+        if (tile?.TowerName == null || tower == null)
+        {
+            SelectedTower = null;
+            return;
+        }
+
+        SelectedTower = new TowerViewModel(tower, tile.TowerName, TileSize);
+        SelectedTargeting = tile.TargetingName;
+    }
+
+    partial void OnSelectedTargetingChanged(string? value)
+    {
+        TileViewModel? tile = SelectedTile;
+
+        if (SelectedTower == null || tile == null || value == null
+            || value == tile.TargetingName || _session.IsGameOver)
+            return;
+
+        TargetingOption option = TargetingOptions.All.First(o => o.Name == value);
+        _session.SetTargeting(SelectedTower.Model, option.Create());
+        tile.TargetingName = value;
+    }
 
     private static List<TileViewModel> CreateTiles(GameMap map)
     {
