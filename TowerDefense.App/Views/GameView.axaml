@@ -1,11 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:TowerDefense.App.ViewModels"
+             xmlns:conv="using:TowerDefense.App.Converters"
              x:Class="TowerDefense.App.Views.GameView"
              x:DataType="vm:GameViewModel">
 
+  <UserControl.Resources>
+    <conv:EnemyColorConverter x:Key="EnemyColor"/>
+  </UserControl.Resources>
+
   <UserControl.Styles>
-    <!-- Case constructible (herbe olive) -->
     <Style Selector="Border.tile">
       <Setter Property="Width" Value="40"/>
       <Setter Property="Height" Value="40"/>
@@ -13,53 +17,75 @@
       <Setter Property="BorderBrush" Value="#46552A"/>
       <Setter Property="BorderThickness" Value="0.5"/>
     </Style>
-    <!-- Case du chemin (terre battue) -->
     <Style Selector="Border.tile.chemin">
       <Setter Property="Background" Value="#9C8159"/>
       <Setter Property="BorderBrush" Value="#866C48"/>
     </Style>
-    <!-- Point d'apparition : porte de pierre -->
     <Style Selector="Border.tile.spawn">
       <Setter Property="Background" Value="#3B3631"/>
     </Style>
-    <!-- Base : etendard bordeaux -->
     <Style Selector="Border.tile.base">
       <Setter Property="Background" Value="#7A1E1E"/>
     </Style>
-    <!-- selection, en dernier -->
     <Style Selector="Border.tile.selected">
       <Setter Property="BorderBrush" Value="{DynamicResource CoinBrush}"/>
       <Setter Property="BorderThickness" Value="3"/>
     </Style>
-    <!-- icones spawn / base -->
     <Style Selector="TextBlock.tileIcon">
       <Setter Property="FontSize" Value="22"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="Foreground" Value="{DynamicResource BrassBrush}"/>
     </Style>
-    <!-- bouton invisible autour d'une case -->
     <Style Selector="Button.tileButton">
       <Setter Property="Padding" Value="0"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="CornerRadius" Value="0"/>
     </Style>
-    <!-- HUD -->
     <Style Selector="TextBlock.hud">
       <Setter Property="FontSize" Value="16"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <!-- titres panneau droite -->
     <Style Selector="TextBlock.section">
       <Setter Property="FontSize" Value="16"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Margin" Value="0,8,0,0"/>
     </Style>
+    <Style Selector="Border.tower">
+      <Setter Property="Width" Value="28"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BrassBrush}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+    </Style>
+    <Style Selector="Border.tower > TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="{DynamicResource BrassBrush}"/>
+    </Style>
+    <Style Selector="Ellipse.range">
+      <Setter Property="Fill" Value="#22C9A04A"/>
+      <Setter Property="Stroke" Value="{DynamicResource BrassBrush}"/>
+      <Setter Property="StrokeThickness" Value="1.5"/>
+      <Setter Property="StrokeDashArray" Value="4,3"/>
+    </Style>
+    <Style Selector="Ellipse.enemy">
+      <Setter Property="Stroke" Value="#2B2B2B"/>
+      <Setter Property="StrokeThickness" Value="2"/>
+    </Style>
+    <Style Selector="Ellipse.enemy.slowed">
+      <Setter Property="Stroke" Value="#8FD3FF"/>
+      <Setter Property="StrokeThickness" Value="3"/>
+    </Style>
   </UserControl.Styles>
 
+  <Grid>
   <DockPanel Margin="10">
 
-    <!-- ===== HUD ===== -->
     <Border DockPanel.Dock="Top" Classes="panel" Padding="8" Margin="0,0,0,10">
       <DockPanel>
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12">
@@ -76,18 +102,17 @@
         <StackPanel Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center">
           <TextBlock Classes="hud" Text="{Binding Gold, StringFormat='Or : {0}'}" Foreground="{DynamicResource CoinBrush}"/>
           <TextBlock Classes="hud" Text="{Binding BaseHealth, StringFormat='♜ PV : {0}'}" Foreground="{DynamicResource BloodBrush}"/>
-          <TextBlock Classes="hud" Text="{Binding WaveNumber, StringFormat='⚔ Vague : {0}'}"/>
+          <TextBlock Classes="hud" Text="{Binding WaveText, StringFormat='⚔ Vague : {0}'}"/>
+          <TextBlock Classes="hud" Text="{Binding Score, StringFormat='Score : {0}'}"/>
           <TextBlock Classes="hud muted" Text="{Binding TimeText}"/>
         </StackPanel>
       </DockPanel>
     </Border>
 
-    <!-- ===== panneau droite ===== -->
     <Border DockPanel.Dock="Right" Classes="panel" Width="240" Margin="10,0,0,0">
       <ScrollViewer>
         <StackPanel Spacing="6">
 
-          <!-- case -->
           <TextBlock Classes="section" Text="Case sélectionnée" Margin="0"/>
           <TextBlock Text="Clique sur une case de la carte."
                      TextWrapping="Wrap"
@@ -98,8 +123,7 @@
             <TextBlock Classes="muted" Text="{Binding SelectedTile.Description}" TextWrapping="Wrap"/>
           </StackPanel>
 
-          <!-- construction, seulement sur case constructible -->
-          <StackPanel Spacing="6" IsVisible="{Binding SelectedTile.IsBuildable, FallbackValue=False}">
+          <StackPanel Spacing="6" IsVisible="{Binding SelectedTile.CanHostTower, FallbackValue=False}">
             <TextBlock Classes="section" Text="Construire"/>
             <ListBox ItemsSource="{Binding TowerChoices}" SelectedItem="{Binding SelectedTowerChoice}">
               <ListBox.ItemTemplate>
@@ -118,29 +142,28 @@
                     HorizontalContentAlignment="Center"/>
           </StackPanel>
 
-          <!-- tour selectionnee -->
           <TextBlock Classes="section" Text="Tour"/>
           <TextBlock Classes="muted" Text="Aucune tour sur cette case."
                      IsVisible="{Binding !HasSelectedTower}"/>
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Button Content="Améliorer" Command="{Binding UpgradeCommand}"/>
-            <Button Content="Revendre" Command="{Binding SellCommand}"/>
+          <StackPanel Spacing="6" IsVisible="{Binding HasSelectedTower}">
+            <TextBlock Text="{Binding SelectedTower.Title}" FontWeight="SemiBold"/>
+            <TextBlock Classes="muted" Text="{Binding SelectedTower.Stats}"/>
+            <Button Content="{Binding SelectedTower.UpgradeText}" Command="{Binding UpgradeCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <Button Content="{Binding SelectedTower.SellText}" Command="{Binding SellCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <TextBlock Text="Ciblage" Margin="0,4,0,0"/>
+            <ComboBox ItemsSource="{Binding TargetingNames}"
+                      SelectedItem="{Binding SelectedTargeting}"
+                      HorizontalAlignment="Stretch"/>
           </StackPanel>
-          <TextBlock Text="Ciblage" Margin="0,4,0,0"/>
-          <ComboBox ItemsSource="{Binding TargetingOptions}"
-                    SelectedItem="{Binding SelectedTargeting}"
-                    IsEnabled="{Binding HasSelectedTower}"
-                    HorizontalAlignment="Stretch"/>
         </StackPanel>
       </ScrollViewer>
     </Border>
 
-    <!-- ===== carte ===== -->
-    <!-- cadre laiton autour de la carte -->
     <Border Background="#1A1714" BorderBrush="{DynamicResource BrassBrush}" BorderThickness="3"
             CornerRadius="2" Padding="8">
       <Viewbox Stretch="Uniform">
-        <!-- 2 calques superposes : cases puis ennemis -->
         <Grid>
           <ItemsControl ItemsSource="{Binding Tiles}">
             <ItemsControl.ItemsPanel>
@@ -161,14 +184,24 @@
                     <Panel>
                       <TextBlock Classes="tileIcon" Text="⚔" IsVisible="{Binding IsSpawn}"/>
                       <TextBlock Classes="tileIcon" Text="♜" IsVisible="{Binding IsBase}"/>
+                      <Border Classes="tower" IsVisible="{Binding HasTower}">
+                        <TextBlock Text="{Binding TowerInitial}"/>
+                      </Border>
                     </Panel>
                   </Border>
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Canvas Width="{Binding MapPixelWidth}" Height="{Binding MapPixelHeight}"
+                  IsHitTestVisible="False" IsVisible="{Binding HasSelectedTower}">
+            <Ellipse Classes="range"
+                     Canvas.Left="{Binding SelectedTower.RangeLeft, FallbackValue=0}"
+                     Canvas.Top="{Binding SelectedTower.RangeTop, FallbackValue=0}"
+                     Width="{Binding SelectedTower.RangeDiameter, FallbackValue=0}"
+                     Height="{Binding SelectedTower.RangeDiameter, FallbackValue=0}"/>
+          </Canvas>
 
-          <!-- ennemis, clics ignores -> passent aux cases -->
           <ItemsControl ItemsSource="{Binding Enemies}"
                         Width="{Binding MapPixelWidth}" Height="{Binding MapPixelHeight}"
                         IsHitTestVisible="False">
@@ -178,8 +211,7 @@
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.Styles>
-              <!-- position pixels de chaque ennemi -->
-              <Style Selector="Canvas > ContentPresenter" x:DataType="vm:EnemyViewModel">
+              <Style Selector="ContentPresenter" x:DataType="vm:EnemyViewModel">
                 <Setter Property="Canvas.Left" Value="{Binding Left}"/>
                 <Setter Property="Canvas.Top" Value="{Binding Top}"/>
               </Style>
@@ -187,9 +219,9 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:EnemyViewModel">
                 <Panel Width="24" Height="24">
-                  <!-- envahisseur : tabard bordeaux, contour fer -->
-                  <Ellipse Fill="#5E1A1A" Stroke="#2B2B2B" StrokeThickness="2"/>
-                  <!-- barre de vie -->
+                  <Ellipse Classes="enemy"
+                           Classes.slowed="{Binding IsSlowed}"
+                           Fill="{Binding TypeName, Converter={StaticResource EnemyColor}}"/>
                   <Border Height="4" Margin="0,-8,0,0" VerticalAlignment="Top" Background="#80000000">
                     <Border Width="{Binding HealthBarWidth}" HorizontalAlignment="Left" Background="LimeGreen"/>
                   </Border>
@@ -201,4 +233,23 @@
       </Viewbox>
     </Border>
   </DockPanel>
+
+  <Border Background="#B0000000" IsVisible="{Binding IsGameOver}">
+    <Border Classes="panel" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="30,20">
+      <StackPanel Spacing="12" Width="300">
+        <TextBlock Classes="title" Text="{Binding GameOverTitle}"/>
+        <TextBlock Text="{Binding Score, StringFormat='Score final : {0}'}" FontSize="18"
+                   HorizontalAlignment="Center"/>
+        <TextBox Text="{Binding PlayerName}" PlaceholderText="Ton nom" MaxLength="20"
+                 IsEnabled="{Binding !IsScoreSaved}"/>
+        <Button Content="Enregistrer le score" Command="{Binding SaveScoreCommand}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+        <TextBlock Classes="muted" Text="{Binding SaveMessage}" TextWrapping="Wrap"
+                   HorizontalAlignment="Center"/>
+        <Button Content="Retour au menu" Command="{Binding BackToMenuCommand}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+      </StackPanel>
+    </Border>
+  </Border>
+  </Grid>
 </UserControl>

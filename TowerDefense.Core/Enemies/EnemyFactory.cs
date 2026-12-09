@@ -4,8 +4,7 @@ using TowerDefense.Core.Map;
 
 namespace TowerDefense.Core.Enemies;
 
-// Pattern Factory : fabrique des ennemis à partir de leur nom de type ("golem", "dragon"...).
-// Les types sont lus dans un fichier JSON : ajouter un ennemi = ajouter une entrée au fichier.
+
 public class EnemyFactory
 {
     private static readonly JsonSerializerOptions Options = new()
@@ -13,8 +12,6 @@ public class EnemyFactory
         PropertyNameCaseInsensitive = true
     };
 
-    // Le mot écrit dans le JSON -> comment créer le mouvement correspondant pour une carte donnée.
-    // Pour un nouveau type de mouvement : créer sa classe, puis ajouter UNE ligne ici.
     private static readonly Dictionary<string, Func<GameMap, IMovementStrategy>> Movements =
         new(StringComparer.OrdinalIgnoreCase)
         {
@@ -22,7 +19,7 @@ public class EnemyFactory
             ["flying"] = map => new FlyingMovement(map.Base)
         };
 
-    // Les types connus, rangés par nom.
+
     private readonly Dictionary<string, EnemyData> _types = new(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyCollection<string> TypeNames => _types.Keys;
@@ -53,7 +50,6 @@ public class EnemyFactory
 
     public static EnemyFactory FromFile(string chemin) => FromJson(File.ReadAllText(chemin));
 
-    // Fabrique un nouvel ennemi de ce type, posé sur le spawn de la carte.
     public Enemy Create(string typeName, GameMap map)
     {
         if (!_types.TryGetValue(typeName, out EnemyData? type))
@@ -65,7 +61,9 @@ public class EnemyFactory
                          type.Reward, type.BaseDamage, map.Spawn, movement);
     }
 
-    // Vérifie un type dès le chargement, pour ne pas planter en pleine partie.
+
+
+
     private static void Verifier(EnemyData type)
     {
         string nom = string.IsNullOrWhiteSpace(type.Name) ? "(sans nom)" : type.Name;

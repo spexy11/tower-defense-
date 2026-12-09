@@ -1,61 +1,64 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using TowerDefense.App.Messages;
+using TowerDefense.Core.Enemies;
+using TowerDefense.Core.Game;
 using TowerDefense.Core.Map;
+using TowerDefense.Core.Scores;
+using TowerDefense.Core.Towers;
+using TowerDefense.Core.Towers.Targeting;
 
 namespace TowerDefense.App.ViewModels;
 
-// Logique de l'écran de jeu : fait le lien entre le modèle (TowerDefense.Core) et GameView.
 public partial class GameViewModel : ViewModelBase
 {
-    // pixels par case, meme valeur que style Border.tile
     public const double TileSize = 40;
 
-    // valeurs provisoires en attendant le Core
-    private const int StartingGold = 100;
-    private const int StartingBaseHealth = 20;
-
-    // dt max -> pas de saut si fenetre bloquee
     private const double MaxDeltaTime = 0.1;
 
     private readonly IMessenger _messenger;
+    private readonly GameSession _session;
+    private readonly IScoreRepository _scoreRepository;
     private readonly GameMap _map;
     private readonly GameLoop _loop = new();
+    private readonly Dictionary<Enemy, EnemyViewModel> _enemyViews = new();
 
-    // Nom de map
     public string MapName => _map.Nom;
 
-    // Dimensions grille
     public int Columns => _map.Largeur;
     public int Rows => _map.Hauteur;
 
-    // taille calque ennemis
     public double MapPixelWidth => Columns * TileSize;
     public double MapPixelHeight => Rows * TileSize;
 
-    // Toutes les cases de la carte(de haut en bas, gauche à droite)
     public IReadOnlyList<TileViewModel> Tiles { get; }
 
-    // ennemis vivants, ajout / retrait pendant la partie
     public ObservableCollection<EnemyViewModel> Enemies { get; } = new();
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BuildCommand))]
     private TileViewModel? _selectedTile;
 
-    // ---- HUD ----
+    [ObservableProperty]
+    private int _gold;
 
     [ObservableProperty]
-    private int _gold = StartingGold;
+    private int _baseHealth;
 
     [ObservableProperty]
-    private int _baseHealth = StartingBaseHealth;
-
-    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WaveText))]
     private int _waveNumber;
+
+    public string WaveText => $"{WaveNumber} / {_session.TotalWaves}";
+
+    [ObservableProperty]
+    private int _score;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TimeText))]
@@ -75,39 +78,61 @@ public partial class GameViewModel : ViewModelBase
 
     public string SpeedButtonText => Speed == 1 ? "Vitesse x2" : "Vitesse x1";
 
-    // ---- panneau actions ----
-
-    // provisoire : liste fixe en attendant les types de tours du Core
-    public IReadOnlyList<TowerChoiceViewModel> TowerChoices { get; } =
-    [
-        new TowerChoiceViewModel("Archer", 50, "Tir simple sur une cible"),
-        new TowerChoiceViewModel("Canon", 80, "Dégâts de zone"),
-        new TowerChoiceViewModel("Givre", 60, "Ralentit les ennemis")
-    ];
+    public IReadOnlyList<TowerChoiceViewModel> TowerChoices { get; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BuildCommand))]
     private TowerChoiceViewModel? _selectedTowerChoice;
 
-    // provisoire : remplace plus tard par les strategies de ciblage du Core
-    public IReadOnlyList<string> TargetingOptions { get; } = ["Plus proche", "Plus faible", "Plus avancé"];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedTower))]
+    [NotifyCanExecuteChangedFor(nameof(UpgradeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SellCommand))]
+    private TowerViewModel? _selectedTower;
+
+    public bool HasSelectedTower => SelectedTower != null;
+
+    public IReadOnlyList<string> TargetingNames { get; } =
+        TargetingOptions.All.Select(option => option.Name).ToList();
 
     [ObservableProperty]
-    private string _selectedTargeting = "Plus proche";
+    private string? _selectedTargeting;
 
-    // aucune tour tant que le Core n'existe pas
-    public bool HasSelectedTower => false;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveScoreCommand))]
+    private bool _isGameOver;
 
-    public GameViewModel(IMessenger messenger, GameMap map)
+    [ObservableProperty]
+    private string _gameOverTitle = "";
+
+    [ObservableProperty]
+    private string _playerName = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveScoreCommand))]
+    private bool _isScoreSaved;
+
+    [ObservableProperty]
+    private string _saveMessage = "";
+
+    public GameViewModel(IMessenger messenger, GameSession session, IScoreRepository scoreRepository)
     {
         _messenger = messenger;
-        _map = map;
-        Tiles = CreateTiles(map);
+        _session = session;
+        _scoreRepository = scoreRepository;
+        _map = session.Map;
+        Tiles = CreateTiles(_map);
+        TowerChoices = _session.Towers.Types
+            .Select(info => new TowerChoiceViewModel(info))
+            .ToList();
         SelectedTowerChoice = TowerChoices[0];
 
         _loop.Tick += OnTick;
+        _session.EnemySpawned += OnEnemySpawned;
+        _session.EnemyRemoved += OnEnemyRemoved;
+        RefreshHud();
     }
 
-    // appele par GameView (Loaded / Unloaded)
     public void Start() => _loop.Start();
     public void Stop() => _loop.Stop();
 
@@ -119,17 +144,64 @@ public partial class GameViewModel : ViewModelBase
         dt = Math.Min(dt, MaxDeltaTime) * Speed;
         ElapsedTime += dt;
 
-        // TODO Core : game.Update(dt) puis synchro Gold, BaseHealth, WaveNumber, Enemies
+        _session.Update(dt);
+        RefreshHud();
+        RefreshEnemies();
+
+        if (_session.IsGameOver)
+            EndGame();
     }
 
-    // Retour au menu principal.
+    private void EndGame()
+    {
+        _loop.Stop();
+        GameOverTitle = _session.IsVictory ? "Victoire !" : "Défaite...";
+        IsGameOver = true;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSaveScore))]
+    private void SaveScore()
+    {
+        try
+        {
+            var highScores = new HighScores(_scoreRepository);
+            highScores.Record(PlayerName, _session, DateTime.Now);
+            IsScoreSaved = true;
+            SaveMessage = "Score enregistré.";
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            SaveMessage = $"Impossible d'enregistrer le score : {ex.Message}";
+        }
+    }
+
+    private bool CanSaveScore() => IsGameOver && !IsScoreSaved;
+
+    private void OnEnemySpawned(Enemy enemy)
+    {
+        var view = new EnemyViewModel(enemy, TileSize);
+        _enemyViews[enemy] = view;
+        Enemies.Add(view);
+    }
+
+    private void OnEnemyRemoved(Enemy enemy)
+    {
+        if (_enemyViews.Remove(enemy, out EnemyViewModel? view))
+            Enemies.Remove(view);
+    }
+
+    private void RefreshEnemies()
+    {
+        foreach (EnemyViewModel enemy in Enemies)
+            enemy.Refresh(TileSize);
+    }
+
     [RelayCommand]
     private void BackToMenu()
     {
         _messenger.Send(new NavigationMessage(new MenuViewModel(_messenger)));
     }
 
-    // clic sur une case
     [RelayCommand]
     private void SelectTile(TileViewModel tile)
     {
@@ -140,27 +212,108 @@ public partial class GameViewModel : ViewModelBase
         SelectedTile = tile;
     }
 
+    [RelayCommand(CanExecute = nameof(CanStartWave))]
+    private void StartWave()
+    {
+        _session.StartWave();
+        RefreshHud();
+    }
+
+    private bool CanStartWave() => _session.CanStartWave;
+
+    private void RefreshHud()
+    {
+        Gold = _session.Player.Gold;
+        BaseHealth = _session.Player.BaseHealth;
+        WaveNumber = _session.WaveNumber;
+        Score = _session.Score;
+
+        StartWaveCommand.NotifyCanExecuteChanged();
+        BuildCommand.NotifyCanExecuteChanged();
+        UpgradeCommand.NotifyCanExecuteChanged();
+        SellCommand.NotifyCanExecuteChanged();
+    }
+
     [RelayCommand]
     private void TogglePause() => IsPaused = !IsPaused;
 
     [RelayCommand]
     private void ToggleSpeed() => Speed = Speed == 1 ? 2 : 1;
 
-    // ---- commandes en attente du Core (boutons desactives) ----
+    [RelayCommand(CanExecute = nameof(CanBuild))]
+    private void Build()
+    {
+        if (SelectedTile == null || SelectedTowerChoice == null)
+            return;
 
-    [RelayCommand(CanExecute = nameof(IsCoreReady))]
-    private void StartWave() { }
+        _session.BuildTower(SelectedTile.X, SelectedTile.Y, SelectedTowerChoice.Name);
+        SelectedTile.TowerName = SelectedTowerChoice.Name;
+        SelectedTile.TargetingName = TargetingOptions.Default.Name;
+        UpdateSelectedTower();
+        RefreshHud();
+    }
 
-    [RelayCommand(CanExecute = nameof(IsCoreReady))]
-    private void Build() { }
+    private bool CanBuild()
+        => SelectedTile != null
+           && SelectedTowerChoice != null
+           && _session.CanBuildTower(SelectedTile.X, SelectedTile.Y, SelectedTowerChoice.Name);
 
-    [RelayCommand(CanExecute = nameof(IsCoreReady))]
-    private void Upgrade() { }
+    [RelayCommand(CanExecute = nameof(CanUpgrade))]
+    private void Upgrade()
+    {
+        if (SelectedTower == null)
+            return;
 
-    [RelayCommand(CanExecute = nameof(IsCoreReady))]
-    private void Sell() { }
+        _session.UpgradeTower(SelectedTower.Model);
+        SelectedTower.Refresh(TileSize);
+        RefreshHud();
+    }
 
-    private bool IsCoreReady() => false;
+    private bool CanUpgrade() => SelectedTower != null && _session.CanUpgradeTower(SelectedTower.Model);
+
+    [RelayCommand(CanExecute = nameof(CanSell))]
+    private void Sell()
+    {
+        if (SelectedTower == null || SelectedTile == null)
+            return;
+
+        _session.SellTower(SelectedTower.Model);
+        SelectedTile.TowerName = null;
+        UpdateSelectedTower();
+        RefreshHud();
+    }
+
+    private bool CanSell() => SelectedTower != null && !_session.IsGameOver;
+
+    partial void OnSelectedTileChanged(TileViewModel? value) => UpdateSelectedTower();
+
+    private void UpdateSelectedTower()
+    {
+        TileViewModel? tile = SelectedTile;
+        Tower? tower = tile?.TowerName == null ? null : _session.GetTowerAt(tile.X, tile.Y);
+
+        if (tile?.TowerName == null || tower == null)
+        {
+            SelectedTower = null;
+            return;
+        }
+
+        SelectedTower = new TowerViewModel(tower, tile.TowerName, TileSize);
+        SelectedTargeting = tile.TargetingName;
+    }
+
+    partial void OnSelectedTargetingChanged(string? value)
+    {
+        TileViewModel? tile = SelectedTile;
+
+        if (SelectedTower == null || tile == null || value == null
+            || value == tile.TargetingName || _session.IsGameOver)
+            return;
+
+        TargetingOption option = TargetingOptions.All.First(o => o.Name == value);
+        _session.SetTargeting(SelectedTower.Model, option.Create());
+        tile.TargetingName = value;
+    }
 
     private static List<TileViewModel> CreateTiles(GameMap map)
     {

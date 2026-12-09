@@ -28,4 +28,6 @@ public class FlyingMovement : IMovementStrategy
         double y = current.Y + (_base.Y - current.Y) * fraction;
         return new Position(x, y);
     }
+
+    public double RemainingDistance(Position current) => HasArrived ? 0 : current.DistanceTo(_base);
 }

@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TowerDefense.App.ViewModels"
+             x:Class="TowerDefense.App.Views.HighScoresView"
+             x:DataType="vm:HighScoresViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="Grid.scoreLine">
+      <Setter Property="Margin" Value="0,3"/>
+    </Style>
+    <Style Selector="Grid.header > TextBlock">
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="{DynamicResource BrassBrush}"/>
+    </Style>
+  </UserControl.Styles>
+
+  <Border Classes="panel" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="30,20">
+    <StackPanel Spacing="12">
+      <TextBlock Classes="title" Text="Meilleurs scores"/>
+
+      <Grid Classes="scoreLine header" ColumnDefinitions="40,140,80,140,90,100">
+        <TextBlock Grid.Column="0" Text="#"/>
+        <TextBlock Grid.Column="1" Text="Joueur"/>
+        <TextBlock Grid.Column="2" Text="Score"/>
+        <TextBlock Grid.Column="3" Text="Carte"/>
+        <TextBlock Grid.Column="4" Text="Résultat"/>
+        <TextBlock Grid.Column="5" Text="Date"/>
+      </Grid>
+
+      <ItemsControl ItemsSource="{Binding Lines}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ScoreLineViewModel">
+            <Grid Classes="scoreLine" ColumnDefinitions="40,140,80,140,90,100">
+              <TextBlock Grid.Column="0" Text="{Binding Rank}"/>
+              <TextBlock Grid.Column="1" Text="{Binding PlayerName}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Grid.Column="2" Text="{Binding Score}" Foreground="{DynamicResource CoinBrush}"/>
+              <TextBlock Grid.Column="3" Text="{Binding MapName}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Grid.Column="4" Text="{Binding Result}"/>
+              <TextBlock Grid.Column="5" Classes="muted" Text="{Binding Date}"/>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Classes="muted" Text="Aucun score pour l'instant. À toi de jouer !"
+                 HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}"/>
+      <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource BloodBrush}"
+                 TextWrapping="Wrap" IsVisible="{Binding HasError}"/>
+
+      <Button Content="Retour au menu" Command="{Binding BackToMenuCommand}" HorizontalAlignment="Center"/>
+    </StackPanel>
+  </Border>
+</UserControl>
