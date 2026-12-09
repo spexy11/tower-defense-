@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -9,6 +10,7 @@ using TowerDefense.App.Messages;
 using TowerDefense.Core.Enemies;
 using TowerDefense.Core.Game;
 using TowerDefense.Core.Map;
+using TowerDefense.Core.Scores;
 using TowerDefense.Core.Towers;
 using TowerDefense.Core.Towers.Targeting;
 
@@ -22,6 +24,7 @@ public partial class GameViewModel : ViewModelBase
 
     private readonly IMessenger _messenger;
     private readonly GameSession _session;
+    private readonly IScoreRepository _scoreRepository;
     private readonly GameMap _map;
     private readonly GameLoop _loop = new();
     private readonly Dictionary<Enemy, EnemyViewModel> _enemyViews = new();
@@ -95,10 +98,28 @@ public partial class GameViewModel : ViewModelBase
     [ObservableProperty]
     private string? _selectedTargeting;
 
-    public GameViewModel(IMessenger messenger, GameSession session)
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveScoreCommand))]
+    private bool _isGameOver;
+
+    [ObservableProperty]
+    private string _gameOverTitle = "";
+
+    [ObservableProperty]
+    private string _playerName = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveScoreCommand))]
+    private bool _isScoreSaved;
+
+    [ObservableProperty]
+    private string _saveMessage = "";
+
+    public GameViewModel(IMessenger messenger, GameSession session, IScoreRepository scoreRepository)
     {
         _messenger = messenger;
         _session = session;
+        _scoreRepository = scoreRepository;
         _map = session.Map;
         Tiles = CreateTiles(_map);
         TowerChoices = _session.Towers.Types
@@ -126,7 +147,35 @@ public partial class GameViewModel : ViewModelBase
         _session.Update(dt);
         RefreshHud();
         RefreshEnemies();
+
+        if (_session.IsGameOver)
+            EndGame();
     }
+
+    private void EndGame()
+    {
+        _loop.Stop();
+        GameOverTitle = _session.IsVictory ? "Victoire !" : "Défaite...";
+        IsGameOver = true;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSaveScore))]
+    private void SaveScore()
+    {
+        try
+        {
+            var highScores = new HighScores(_scoreRepository);
+            highScores.Record(PlayerName, _session, DateTime.Now);
+            IsScoreSaved = true;
+            SaveMessage = "Score enregistré.";
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            SaveMessage = $"Impossible d'enregistrer le score : {ex.Message}";
+        }
+    }
+
+    private bool CanSaveScore() => IsGameOver && !IsScoreSaved;
 
     private void OnEnemySpawned(Enemy enemy)
     {

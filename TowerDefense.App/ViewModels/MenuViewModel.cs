@@ -10,6 +10,7 @@ using TowerDefense.App.Messages;
 using TowerDefense.Core.Enemies;
 using TowerDefense.Core.Game;
 using TowerDefense.Core.Map;
+using TowerDefense.Core.Scores;
 using TowerDefense.Core.Waves;
 
 namespace TowerDefense.App.ViewModels;
@@ -20,6 +21,10 @@ public partial class MenuViewModel : ViewModelBase
 
     private static readonly string DataFolder = Path.Combine(AppContext.BaseDirectory, "Data");
 
+    private static readonly string ScoresFile = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TowerDefense", "scores.json");
+
+    private readonly IScoreRepository _scoreRepository = new JsonScoreRepository(ScoresFile);
     private const int StartingGold = 150;
     private const int StartingBaseHealth = 20;
 
@@ -68,7 +73,7 @@ public partial class MenuViewModel : ViewModelBase
         var session = new GameSession(SelectedMap.Map, _enemyFactory, _waves,
                                       StartingGold, StartingBaseHealth);
 
-        _messenger.Send(new NavigationMessage(new GameViewModel(_messenger, session)));
+        _messenger.Send(new NavigationMessage(new GameViewModel(_messenger, session, _scoreRepository)));
     }
 
     private bool CanStartGame() => SelectedMap != null && _enemyFactory != null;

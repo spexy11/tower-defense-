@@ -83,6 +83,7 @@
     </Style>
   </UserControl.Styles>
 
+  <Grid>
   <DockPanel Margin="10">
 
     <Border DockPanel.Dock="Top" Classes="panel" Padding="8" Margin="0,0,0,10">
@@ -232,4 +233,23 @@
       </Viewbox>
     </Border>
   </DockPanel>
+
+  <Border Background="#B0000000" IsVisible="{Binding IsGameOver}">
+    <Border Classes="panel" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="30,20">
+      <StackPanel Spacing="12" Width="300">
+        <TextBlock Classes="title" Text="{Binding GameOverTitle}"/>
+        <TextBlock Text="{Binding Score, StringFormat='Score final : {0}'}" FontSize="18"
+                   HorizontalAlignment="Center"/>
+        <TextBox Text="{Binding PlayerName}" PlaceholderText="Ton nom" MaxLength="20"
+                 IsEnabled="{Binding !IsScoreSaved}"/>
+        <Button Content="Enregistrer le score" Command="{Binding SaveScoreCommand}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+        <TextBlock Classes="muted" Text="{Binding SaveMessage}" TextWrapping="Wrap"
+                   HorizontalAlignment="Center"/>
+        <Button Content="Retour au menu" Command="{Binding BackToMenuCommand}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+      </StackPanel>
+    </Border>
+  </Border>
+  </Grid>
 </UserControl>
