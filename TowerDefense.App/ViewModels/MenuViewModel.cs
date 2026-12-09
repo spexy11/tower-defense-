@@ -7,29 +7,33 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using TowerDefense.App.Messages;
+using TowerDefense.Core.Enemies;
+using TowerDefense.Core.Game;
 using TowerDefense.Core.Map;
+using TowerDefense.Core.Waves;
 
 namespace TowerDefense.App.ViewModels;
 
-// Logique de l'écran de menu principal.
 public partial class MenuViewModel : ViewModelBase
 {
     private readonly IMessenger _messenger;
 
-    // Chemin du fichier des cartes, à côté de l'exécutable (copié grâce au .csproj).
-    private static readonly string MapsFile =
-        Path.Combine(AppContext.BaseDirectory, "Data", "maps.json");
+    private static readonly string DataFolder = Path.Combine(AppContext.BaseDirectory, "Data");
+
+    private const int StartingGold = 150;
+    private const int StartingBaseHealth = 20;
+
+    private readonly EnemyFactory? _enemyFactory;
+    private readonly IReadOnlyList<WaveData> _waves = [];
 
     public string Title => "Tower Defense";
 
-    // toutes les cartes du json
     public IReadOnlyList<MapChoiceViewModel> Maps { get; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartGameCommand))]
     private MapChoiceViewModel? _selectedMap;
 
-    // null si chargement ok
     public string? ErrorMessage { get; }
     public bool HasError => ErrorMessage != null;
 
@@ -39,29 +43,33 @@ public partial class MenuViewModel : ViewModelBase
 
         try
         {
-            Maps = MapLoader.LoadAllFromFile(MapsFile)
+            Maps = MapLoader.LoadAllFromFile(Path.Combine(DataFolder, "maps.json"))
                 .Select(map => new MapChoiceViewModel(map))
                 .ToList();
+
+            _enemyFactory = EnemyFactory.FromFile(Path.Combine(DataFolder, "enemies.json"));
+            _waves = WaveLoader.LoadAllFromFile(Path.Combine(DataFolder, "waves.json"), _enemyFactory.TypeNames);
 
             SelectedMap = Maps[0];
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException)
         {
-            // fichier absent ou carte invalide -> message, pas de crash
             Maps = [];
-            ErrorMessage = $"Impossible de charger les cartes : {ex.Message}";
+            ErrorMessage = $"Impossible de charger la configuration : {ex.Message}";
         }
     }
 
-    // Lance une nouvelle partie sur la carte choisie
     [RelayCommand(CanExecute = nameof(CanStartGame))]
     private void StartGame()
     {
-        if (SelectedMap == null)
+        if (SelectedMap == null || _enemyFactory == null)
             return;
 
-        _messenger.Send(new NavigationMessage(new GameViewModel(_messenger, SelectedMap.Map)));
+        var session = new GameSession(SelectedMap.Map, _enemyFactory, _waves,
+                                      StartingGold, StartingBaseHealth);
+
+        _messenger.Send(new NavigationMessage(new GameViewModel(_messenger, session)));
     }
 
-    private bool CanStartGame() => SelectedMap != null;
+    private bool CanStartGame() => SelectedMap != null && _enemyFactory != null;
 }
