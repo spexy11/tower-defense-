@@ -12,6 +12,7 @@ public partial class HighScoresViewModel : ViewModelBase
 {
     private readonly IMessenger _messenger;
 
+    public string Title { get; }
     public IReadOnlyList<ScoreLineViewModel> Lines { get; }
 
     public bool IsEmpty => Lines.Count == 0 && ErrorMessage == null;
@@ -19,9 +20,10 @@ public partial class HighScoresViewModel : ViewModelBase
     public string? ErrorMessage { get; }
     public bool HasError => ErrorMessage != null;
 
-    public HighScoresViewModel(IMessenger messenger, IScoreRepository scoreRepository)
+    public HighScoresViewModel(IMessenger messenger, IScoreRepository scoreRepository, string title)
     {
         _messenger = messenger;
+        Title = title;
 
         try
         {

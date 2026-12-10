@@ -55,7 +55,7 @@ public partial class GameViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(WaveText))]
     private int _waveNumber;
 
-    public string WaveText => $"{WaveNumber} / {_session.TotalWaves}";
+    public string WaveText => _session.IsEndless ? $"{WaveNumber} (sans fin)" : $"{WaveNumber} / {_session.TotalWaves}";
 
     [ObservableProperty]
     private int _score;
@@ -155,7 +155,9 @@ public partial class GameViewModel : ViewModelBase
     private void EndGame()
     {
         _loop.Stop();
-        GameOverTitle = _session.IsVictory ? "Victoire !" : "Défaite...";
+        GameOverTitle = _session.IsVictory ? "Victoire !"
+            : _session.IsEndless ? $"Tu as tenu {_session.WavesCompleted} vague(s) !"
+            : "Défaite...";
         IsGameOver = true;
     }
 

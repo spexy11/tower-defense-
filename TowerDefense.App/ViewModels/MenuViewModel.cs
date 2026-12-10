@@ -21,10 +21,14 @@ public partial class MenuViewModel : ViewModelBase
 
     private static readonly string DataFolder = Path.Combine(AppContext.BaseDirectory, "Data");
 
-    private static readonly string ScoresFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TowerDefense", "scores.json");
+    private static readonly string ScoresFolder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TowerDefense");
 
-    private readonly IScoreRepository _scoreRepository = new JsonScoreRepository(ScoresFile);
+    private readonly IScoreRepository _scoreRepository = new JsonScoreRepository(Path.Combine(ScoresFolder, "scores.json"));
+    private readonly IScoreRepository _endlessScoreRepository = new JsonScoreRepository(Path.Combine(ScoresFolder, "scores-endless.json"));
+
+    [ObservableProperty]
+    private bool _isEndless;
     private const int StartingGold = 150;
     private const int StartingBaseHealth = 20;
 
@@ -70,10 +74,12 @@ public partial class MenuViewModel : ViewModelBase
         if (SelectedMap == null || _enemyFactory == null)
             return;
 
-        var session = new GameSession(SelectedMap.Map, _enemyFactory, _waves,
+        IWaveProvider waves = IsEndless ? new EndlessWaves(_waves) : new FixedWaves(_waves);
+        var session = new GameSession(SelectedMap.Map, _enemyFactory, waves,
                                       StartingGold, StartingBaseHealth);
 
-        _messenger.Send(new NavigationMessage(new GameViewModel(_messenger, session, _scoreRepository)));
+        IScoreRepository scores = IsEndless ? _endlessScoreRepository : _scoreRepository;
+        _messenger.Send(new NavigationMessage(new GameViewModel(_messenger, session, scores)));
     }
 
     private bool CanStartGame() => SelectedMap != null && _enemyFactory != null;
@@ -81,6 +87,12 @@ public partial class MenuViewModel : ViewModelBase
     [RelayCommand]
     private void ShowHighScores()
     {
-        _messenger.Send(new NavigationMessage(new HighScoresViewModel(_messenger, _scoreRepository)));
+        _messenger.Send(new NavigationMessage(new HighScoresViewModel(_messenger, _scoreRepository, "Meilleurs scores")));
+    }
+
+    [RelayCommand]
+    private void ShowEndlessHighScores()
+    {
+        _messenger.Send(new NavigationMessage(new HighScoresViewModel(_messenger, _endlessScoreRepository, "Meilleurs scores — sans fin")));
     }
 }

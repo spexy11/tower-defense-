@@ -23,9 +23,14 @@
       <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource BloodBrush}" TextWrapping="Wrap"
                  IsVisible="{Binding HasError}"/>
 
+      <CheckBox Content="Mode sans fin" IsChecked="{Binding IsEndless}" HorizontalAlignment="Center"/>
+
       <Button Content="Démarrer" Command="{Binding StartGameCommand}" HorizontalAlignment="Center"
               FontSize="16" Padding="24,8"/>
-      <Button Content="Meilleurs scores" Command="{Binding ShowHighScoresCommand}" HorizontalAlignment="Center"/>
+      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+        <Button Content="Meilleurs scores" Command="{Binding ShowHighScoresCommand}"/>
+        <Button Content="Scores sans fin" Command="{Binding ShowEndlessHighScoresCommand}"/>
+      </StackPanel>
     </StackPanel>
   </Border>
 </UserControl>

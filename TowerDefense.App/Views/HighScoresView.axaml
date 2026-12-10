@@ -16,7 +16,7 @@
 
   <Border Classes="panel" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="30,20">
     <StackPanel Spacing="12">
-      <TextBlock Classes="title" Text="Meilleurs scores"/>
+      <TextBlock Classes="title" Text="{Binding Title}"/>
 
       <Grid Classes="scoreLine header" ColumnDefinitions="40,140,80,140,90,100">
         <TextBlock Grid.Column="0" Text="#"/>
