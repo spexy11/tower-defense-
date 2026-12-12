@@ -11,7 +11,7 @@ namespace TowerDefense.Core.Game;
 public class GameSession
 {
     private readonly EnemyFactory _factory;
-    private readonly IReadOnlyList<WaveData> _waves;
+    private readonly IWaveProvider _waves;
     private readonly List<Enemy> _enemies = new();
     private readonly List<Tower> _towers = new();
     private Wave? _currentWave;
@@ -30,7 +30,8 @@ public class GameSession
 
 
     public int WaveNumber { get; private set; }
-    public int TotalWaves => _waves.Count;
+    public int? TotalWaves => _waves.TotalWaves;
+    public bool IsEndless => TotalWaves == null;
 
     public const int PointsPerKill = 10;
     public const int PointsPerWave = 100;
@@ -51,20 +52,27 @@ public class GameSession
         _currentWave != null && (!_currentWave.IsFinishedSpawning || _enemies.Count > 0);
 
     public bool IsDefeat => Player.IsDefeated;
-    public bool IsVictory => !IsDefeat && WaveNumber == TotalWaves && !IsWaveInProgress;
+    public bool IsVictory => !IsDefeat && !IsEndless && WaveNumber == TotalWaves && !IsWaveInProgress;
     public bool IsGameOver => IsDefeat || IsVictory;
 
 
-    public bool CanStartWave => !IsGameOver && !IsWaveInProgress && WaveNumber < TotalWaves;
+    public bool CanStartWave => !IsGameOver && !IsWaveInProgress && _waves.HasWave(WaveNumber + 1);
 
     public GameSession(GameMap map, EnemyFactory factory, IReadOnlyList<WaveData> waves,
+                       int startingGold, int startingBaseHealth, TowerFactory? towerFactory = null)
+        : this(map, factory, new FixedWaves(waves ?? throw new ArgumentNullException(nameof(waves))),
+               startingGold, startingBaseHealth, towerFactory)
+    {
+    }
+
+    public GameSession(GameMap map, EnemyFactory factory, IWaveProvider waves,
                        int startingGold, int startingBaseHealth, TowerFactory? towerFactory = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(factory);
         ArgumentNullException.ThrowIfNull(waves);
 
-        if (waves.Count == 0)
+        if (!waves.HasWave(1))
             throw new ArgumentException("Il faut au moins une vague.", nameof(waves));
 
         Map = map;
@@ -146,7 +154,7 @@ public class GameSession
             throw new InvalidOperationException("Impossible de lancer une vague maintenant.");
 
         WaveNumber++;
-        _currentWave = new Wave(_waves[WaveNumber - 1]);
+        _currentWave = new Wave(_waves.GetWave(WaveNumber));
         _currentWaveCounted = false;
     }
 
