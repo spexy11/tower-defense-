@@ -255,8 +255,8 @@ Nous avons utilisé Claude (Anthropic) comme assistant pendant le projet, princi
 
 - **Comprendre les outils** : fonctionnement d'Avalonia, du binding et du pattern MVVM avec CommunityToolkit.Mvvm.
 - **Organiser le travail** : découper le projet en petites étapes et planifier leur ordre en fonction de la logique suivie.
-- **Respecter les conventions** : nommage et mise en forme du code C# et XAML.
-- **Relire** : vérifier le code après écriture, repérer les erreurs de compilation et relire ce rapport.
+- **Respecter les conventions** : nommage et mise en forme du code C#, XAML et md.
+- **Relire** : vérifier le code après écriture, repérer les erreurs de compilation et formater ce rapport en format md correct avec utilisation de mermaid pour les diagrammes.
 
 ## Conclusion
 
